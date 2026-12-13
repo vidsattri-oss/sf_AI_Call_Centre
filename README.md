@@ -1,6 +1,8 @@
 # Salesforce AI Call Center Workspace
 
-A three-section Salesforce Lightning Web Component (LWC) application for recording live calls, transcribing Caller/Agent conversations via **Azure Speech Service**, summarizing & assessing calls with **Azure AI Foundry (`gpt-6-luna`)**, and creating pre-populated Salesforce **Cases** with attached audio recordings.
+A three-section Salesforce Lightning Web Component (LWC) application for recording live calls, transcribing Caller/Agent conversations via **Azure Speech Service**, summarizing & assessing calls with **Azure AI Foundry (`gpt-6-luna`)**, and creating pre-populated Salesforce **Cases**.
+
+![AI Call Center Workspace Demo](assets/demo.gif)
 
 Target Org: `https://orgfarm-7a7f7fca1e-dev-ed.develop.lightning.force.com`
 
