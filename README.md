@@ -69,3 +69,24 @@ sf org open --target-org orgfarm-dev --path /lightning/n/Call_Center_AI_Workspac
    - **Foundry API Key**
 3. Click **Test Connections** and **Save Configuration**.
 4. *(If your Azure Speech region is not `eastus` or your Foundry endpoint uses a custom subdomain, add those base URLs in Salesforce **Setup → Remote Site Settings**.)*
+
+---
+
+## Security & Credential Storage Best Practices
+
+In this repository, credentials are entered through the **Azure Setup** modal and stored in a Salesforce Hierarchy Custom Setting (`Azure_Call_Assistant_Config__c`), with all HTTP callouts executed server-side in Apex (`AzureIntegrationService.cls`) and API keys masked (`********`) before returning config metadata to LWC.
+
+For **production deployments**, follow these Salesforce security best practices:
+
+1. **Use Named Credentials & External Credentials (Recommended)**
+   - Store API keys inside **Setup → Named Credentials → External Credentials** using Custom Headers (`Ocp-Apim-Subscription-Key` for Azure Speech, `api-key` or `Authorization` for Azure AI Foundry).
+   - Salesforce encrypts the secrets at rest, Apex never reads raw keys directly, and you no longer need separate Remote Site Settings.
+2. **Keep All API Keys Server-Side**
+   - Never expose Azure Speech or Azure AI Foundry keys in LWC JavaScript, `localStorage`, or client-side `fetch()` calls. Always proxy external requests through Apex (`with sharing`).
+3. **Restrict Setup Access via Permission Sets**
+   - Grant access to configuration screens and credential objects only to System Administrators or designated Integration Admins, not standard call-center agents.
+4. **Use Protected Custom Settings / Custom Metadata for Packaged Apps**
+   - If distributing as a managed package, mark the Custom Setting or Custom Metadata Type as **Protected** so subscribers cannot inspect or query raw keys.
+5. **Rotate Keys & Never Commit Secrets to Git**
+   - Rotate Azure keys periodically in Azure Portal / Azure Key Vault, and never commit API keys, tokens, or `.sf`/`.sfdx` auth files to source control.
+
