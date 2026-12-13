@@ -1,0 +1,143 @@
+<template>
+    <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open slds-modal_medium">
+        <div class="slds-modal__container">
+            <header class="slds-modal__header">
+                <button
+                    class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse"
+                    title="Close"
+                    onclick={handleClose}
+                >
+                    <lightning-icon icon-name="utility:close" alternative-text="Close" size="small"></lightning-icon>
+                </button>
+                <h2 class="slds-modal__title slds-hyphenate">Azure Speech &amp; AI Foundry Setup</h2>
+                <p class="slds-m-top_xx-small slds-text-color_weak slds-text-body_small">
+                    Enter your Azure Speech Service and Azure AI Foundry (gpt-6-luna) credentials. Values are saved to Org Defaults.
+                </p>
+            </header>
+
+            <div class="slds-modal__content slds-p-around_medium">
+                <template lwc:if={isLoading}>
+                    <div class="slds-is-relative slds-p-around_large">
+                        <lightning-spinner alternative-text="Loading configuration" size="medium"></lightning-spinner>
+                    </div>
+                </template>
+
+                <template lwc:else>
+                    <template lwc:if={statusMessage}>
+                        <div class={statusBannerClass} role="alert">
+                            <p>{statusMessage}</p>
+                        </div>
+                    </template>
+
+                    <div class="slds-box slds-m-bottom_medium">
+                        <h3 class="slds-text-heading_small slds-m-bottom_small">
+                            1. Azure Speech Service (Speech-to-Text)
+                        </h3>
+                        <div class="slds-grid slds-wrap slds-gutters">
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-m-bottom_small">
+                                <lightning-input
+                                    label="Speech Region"
+                                    placeholder="e.g. eastus, westus2"
+                                    value={speechRegion}
+                                    data-field="speechRegion"
+                                    onchange={handleInputChange}
+                                ></lightning-input>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-m-bottom_small">
+                                <lightning-input
+                                    label="Recognition Language"
+                                    placeholder="en-US"
+                                    value={speechLanguage}
+                                    data-field="speechLanguage"
+                                    onchange={handleInputChange}
+                                ></lightning-input>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-m-bottom_small">
+                                <lightning-input
+                                    label="Speech API Key"
+                                    type="password"
+                                    placeholder="Enter Azure Speech Subscription Key"
+                                    value={speechApiKey}
+                                    data-field="speechApiKey"
+                                    onchange={handleInputChange}
+                                ></lightning-input>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1">
+                                <lightning-input
+                                    label="Custom Speech Endpoint (Optional)"
+                                    placeholder="Leave blank to use https://<region>.stt.speech.microsoft.com/..."
+                                    value={speechEndpoint}
+                                    data-field="speechEndpoint"
+                                    onchange={handleInputChange}
+                                ></lightning-input>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slds-box slds-m-bottom_medium">
+                        <h3 class="slds-text-heading_small slds-m-bottom_small">
+                            2. Azure AI Foundry (Summarization &amp; Call Assessment)
+                        </h3>
+                        <div class="slds-grid slds-wrap slds-gutters">
+                            <div class="slds-col slds-size_1-of-1 slds-m-bottom_small">
+                                <lightning-input
+                                    label="Foundry Endpoint"
+                                    placeholder="https://omniharness-foundry-us-8e1fd2.services.ai.azure.com/openai/v1"
+                                    value={foundryEndpoint}
+                                    data-field="foundryEndpoint"
+                                    onchange={handleInputChange}
+                                ></lightning-input>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-m-bottom_small">
+                                <lightning-input
+                                    label="Model / Deployment Name"
+                                    placeholder="gpt-6-luna"
+                                    value={foundryModelName}
+                                    data-field="foundryModelName"
+                                    onchange={handleInputChange}
+                                ></lightning-input>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-m-bottom_small">
+                                <lightning-input
+                                    label="Foundry API Key"
+                                    type="password"
+                                    placeholder="Enter Azure Foundry API Key"
+                                    value={foundryApiKey}
+                                    data-field="foundryApiKey"
+                                    onchange={handleInputChange}
+                                ></lightning-input>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slds-text-body_small slds-text-color_weak">
+                        <strong>Note:</strong> Ensure your Azure endpoints are added to Salesforce
+                        <strong> Setup &rarr; Remote Site Settings</strong> if using a custom subdomain.
+                    </div>
+                </template>
+            </div>
+
+            <footer class="slds-modal__footer">
+                <lightning-button
+                    label="Test Connections"
+                    onclick={handleTestConnections}
+                    disabled={isSaving}
+                    class="slds-m-right_x-small"
+                ></lightning-button>
+                <lightning-button
+                    label="Cancel"
+                    onclick={handleClose}
+                    disabled={isSaving}
+                    class="slds-m-right_x-small"
+                ></lightning-button>
+                <lightning-button
+                    label="Save Configuration"
+                    variant="brand"
+                    onclick={handleSave}
+                    disabled={isSaving}
+                ></lightning-button>
+            </footer>
+        </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+</template>

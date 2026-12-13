@@ -1,0 +1,7 @@
+package.xml
+**/.eslintrc.json
+**/.prettierrc
+**/.prettierignore
+**/jsconfig.json
+**/*-meta.xml.bak
+**/__tests__/**

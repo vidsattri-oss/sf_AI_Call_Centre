@@ -1,0 +1,12 @@
+{
+  "name": "salesforce-call-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Salesforce 3-Section AI Call Recording, Transcription (Azure Speech) & Case Assessment (Azure Foundry gpt-6-luna)",
+  "scripts": {
+    "auth": "sf org login web --instance-url https://orgfarm-7a7f7fca1e-dev-ed.develop.my.salesforce.com --alias orgfarm-dev --set-default",
+    "deploy": "sf project deploy start --source-dir force-app --target-org orgfarm-dev",
+    "permset": "sf org assign permset --name Call_Center_AI_Assistant_Access --target-org orgfarm-dev",
+    "open": "sf org open --target-org orgfarm-dev --path /lightning/n/Call_Center_AI_Workspace"
+  }
+}

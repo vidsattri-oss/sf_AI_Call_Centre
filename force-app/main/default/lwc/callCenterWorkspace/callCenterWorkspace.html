@@ -1,0 +1,326 @@
+<template>
+    <div class="workspace-shell">
+        <!-- Top Bar -->
+        <header class="workspace-header slds-card slds-p-around_small slds-m-bottom_small">
+            <div class="slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center">
+                <div class="slds-col slds-grid slds-grid_vertical-align-center">
+                    <lightning-icon icon-name="standard:voice_call" size="medium" class="slds-m-right_small"></lightning-icon>
+                    <div>
+                        <h1 class="slds-text-heading_medium">AI Call Center Workspace</h1>
+                        <p class="slds-text-body_small slds-text-color_weak">
+                            Record &amp; transcribe with Azure Speech &bull; Summarize &amp; assess with Azure Foundry (gpt-6-luna)
+                        </p>
+                    </div>
+                </div>
+                <div class="slds-col slds-grid slds-grid_vertical-align-center slds-gutters_x-small">
+                    <div class="slds-col">
+                        <span class={speechStatusClass}>{speechStatusLabel}</span>
+                    </div>
+                    <div class="slds-col">
+                        <span class={foundryStatusClass}>{foundryStatusLabel}</span>
+                    </div>
+                    <div class="slds-col">
+                        <lightning-button
+                            label="Azure Setup"
+                            icon-name="utility:settings"
+                            onclick={handleOpenSetup}
+                        ></lightning-button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 3-Section Workspace -->
+        <div class="slds-grid slds-wrap slds-gutters_small">
+            <!-- LEFT SECTION: Case Details -->
+            <section class="slds-col slds-size_1-of-1 slds-large-size_4-of-12">
+                <article class="slds-card section-card">
+                    <div class="slds-card__header slds-grid slds-grid_vertical-align-center slds-border_bottom slds-p-bottom_x-small">
+                        <lightning-icon icon-name="standard:case" size="small" class="slds-m-right_x-small"></lightning-icon>
+                        <h2 class="slds-text-heading_small">Case Details</h2>
+                    </div>
+
+                    <div class="slds-card__body slds-card__body_inner">
+                        <template lwc:if={createdCaseId}>
+                            <div class="slds-box slds-theme_success slds-m-bottom_small">
+                                <p class="slds-text-body_regular">
+                                    Case <strong>{createdCaseNumber}</strong> created!
+                                    <a href={createdCaseUrl} onclick={handleNavigateToCase} class="slds-m-left_x-small case-link">
+                                        Open Case &rarr;
+                                    </a>
+                                </p>
+                            </div>
+                        </template>
+
+                        <!-- Account Lookup -->
+                        <div class="lookup-container slds-m-bottom_small">
+                            <lightning-input
+                                label="Account Name"
+                                placeholder="Search Salesforce Accounts..."
+                                value={accountSearchTerm}
+                                onchange={handleAccountSearchChange}
+                                onfocus={handleAccountFocus}
+                            ></lightning-input>
+                            <template lwc:if={selectedAccountName}>
+                                <div class="selected-pill slds-m-top_xx-small">
+                                    <lightning-pill
+                                        label={selectedAccountName}
+                                        onremove={handleClearAccount}
+                                    ></lightning-pill>
+                                </div>
+                            </template>
+                            <template lwc:if={showAccountDropdown}>
+                                <ul class="lookup-dropdown slds-listbox slds-listbox_vertical">
+                                    <template for:each={accountOptions} for:item="acc">
+                                        <li
+                                            key={acc.id}
+                                            class="lookup-item slds-p-around_x-small"
+                                            data-id={acc.id}
+                                            data-name={acc.name}
+                                            onclick={handleSelectAccount}
+                                        >
+                                            <div class="slds-text-body_regular">{acc.name}</div>
+                                            <template lwc:if={acc.subtitle}>
+                                                <div class="slds-text-body_small slds-text-color_weak">{acc.subtitle}</div>
+                                            </template>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </template>
+                        </div>
+
+                        <!-- Caller Name / Contact Lookup -->
+                        <div class="lookup-container slds-m-bottom_small">
+                            <lightning-input
+                                label="Caller Name (Contact or Name)"
+                                placeholder="Search Contacts or type caller name..."
+                                value={callerName}
+                                onchange={handleCallerSearchChange}
+                                onfocus={handleCallerFocus}
+                            ></lightning-input>
+                            <template lwc:if={selectedContactName}>
+                                <div class="selected-pill slds-m-top_xx-small">
+                                    <lightning-pill
+                                        label={selectedContactName}
+                                        onremove={handleClearContact}
+                                    ></lightning-pill>
+                                </div>
+                            </template>
+                            <template lwc:if={showContactDropdown}>
+                                <ul class="lookup-dropdown slds-listbox slds-listbox_vertical">
+                                    <template for:each={contactOptions} for:item="con">
+                                        <li
+                                            key={con.id}
+                                            class="lookup-item slds-p-around_x-small"
+                                            data-id={con.id}
+                                            data-name={con.name}
+                                            data-account-id={con.accountId}
+                                            data-account-name={con.accountName}
+                                            onclick={handleSelectContact}
+                                        >
+                                            <div class="slds-text-body_regular">{con.name}</div>
+                                            <template lwc:if={con.subtitle}>
+                                                <div class="slds-text-body_small slds-text-color_weak">{con.subtitle}</div>
+                                            </template>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </template>
+                        </div>
+
+                        <!-- Subject -->
+                        <lightning-input
+                            label="Subject"
+                            placeholder="Auto-populated when call ends..."
+                            value={caseSubject}
+                            onchange={handleSubjectChange}
+                            required
+                            class="slds-m-bottom_small"
+                        ></lightning-input>
+
+                        <!-- Pre-filled Case Summary -->
+                        <lightning-textarea
+                            label="Case Summary (AI Generated)"
+                            placeholder="Call summary will be pre-filled after End Call..."
+                            value={caseSummary}
+                            onchange={handleSummaryChange}
+                            rows="4"
+                            class="slds-m-bottom_small"
+                        ></lightning-textarea>
+
+                        <!-- Transcript -->
+                        <lightning-textarea
+                            label="Transcript"
+                            placeholder="Full call transcript..."
+                            value={plainTranscript}
+                            onchange={handlePlainTranscriptChange}
+                            rows="5"
+                            class="slds-m-bottom_medium"
+                        ></lightning-textarea>
+
+                        <lightning-button
+                            label={createCaseButtonLabel}
+                            variant="brand"
+                            icon-name="utility:add"
+                            onclick={handleCreateCase}
+                            disabled={isCreatingCase}
+                            class="full-width-btn"
+                        ></lightning-button>
+                    </div>
+                </article>
+            </section>
+
+            <!-- CENTER SECTION: Live Call Recording & Transcript -->
+            <section class="slds-col slds-size_1-of-1 slds-large-size_4-of-12">
+                <article class="slds-card section-card">
+                    <div class="slds-card__header slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-border_bottom slds-p-bottom_x-small">
+                        <div class="slds-grid slds-grid_vertical-align-center">
+                            <lightning-icon icon-name="utility:call" size="small" class="slds-m-right_x-small"></lightning-icon>
+                            <h2 class="slds-text-heading_small">Call Recording &amp; Transcript</h2>
+                        </div>
+                        <div class="timer-badge">
+                            <template lwc:if={isRecording}>
+                                <span class="rec-dot"></span>
+                            </template>
+                            <span>{formattedDuration}</span>
+                        </div>
+                    </div>
+
+                    <div class="slds-card__body slds-card__body_inner">
+                        <!-- Call Controls -->
+                        <div class="slds-grid slds-wrap slds-gutters_xx-small slds-m-bottom_small">
+                            <div class="slds-col">
+                                <lightning-button
+                                    label={recordButtonLabel}
+                                    variant="brand"
+                                    icon-name={recordButtonIcon}
+                                    onclick={handleToggleRecording}
+                                    disabled={isAnalyzing}
+                                ></lightning-button>
+                            </div>
+                            <div class="slds-col">
+                                <lightning-button
+                                    label="End Call &amp; Analyze"
+                                    variant="destructive"
+                                    icon-name="utility:end_call"
+                                    onclick={handleEndCall}
+                                    disabled={isEndCallDisabled}
+                                ></lightning-button>
+                            </div>
+                            <div class="slds-col">
+                                <lightning-button
+                                    label="Sample Call"
+                                    variant="neutral"
+                                    onclick={handleLoadSampleCall}
+                                    disabled={isRecording}
+                                ></lightning-button>
+                            </div>
+                        </div>
+
+                        <!-- Analyzing Spinner -->
+                        <template lwc:if={isAnalyzing}>
+                            <div class="slds-box slds-theme_shade slds-m-bottom_small slds-text-align_center">
+                                <lightning-spinner alternative-text="Analyzing call with gpt-6-luna" size="small"></lightning-spinner>
+                                <p class="slds-text-body_small slds-m-top_x-small">
+                                    Summarizing call &amp; generating 5-parameter assessment with gpt-6-luna...
+                                </p>
+                            </div>
+                        </template>
+
+                        <!-- Transcript Window -->
+                        <div class="transcript-window slds-box slds-scrollable_y">
+                            <template lwc:if={hasTranscriptEntries}>
+                                <template for:each={transcriptEntries} for:item="entry">
+                                    <div key={entry.id} class={entry.rowClass}>
+                                        <div class="bubble-meta">
+                                            <strong>{entry.speaker}</strong>
+                                            <span class="slds-m-left_x-small slds-text-color_weak">{entry.timestamp}</span>
+                                        </div>
+                                        <div class="bubble-text">{entry.text}</div>
+                                    </div>
+                                </template>
+                            </template>
+                            <template lwc:else>
+                                <div class="empty-state slds-text-align_center slds-p-around_large slds-text-color_weak">
+                                    <p>Click <strong>Start Call</strong> to record and transcribe live via Azure Speech, or click <strong>Sample Call</strong> to test AI summarization &amp; assessment.</p>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- RIGHT SECTION (EXTREME RIGHT): Call Assessment -->
+            <section class="slds-col slds-size_1-of-1 slds-large-size_4-of-12">
+                <article class="slds-card section-card">
+                    <div class="slds-card__header slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-border_bottom slds-p-bottom_x-small">
+                        <div class="slds-grid slds-grid_vertical-align-center">
+                            <lightning-icon icon-name="standard:insights" size="small" class="slds-m-right_x-small"></lightning-icon>
+                            <h2 class="slds-text-heading_small">Call Assessment</h2>
+                        </div>
+                        <template lwc:if={hasAssessment}>
+                            <span class="overall-score-badge">{overallScore} / 5.0</span>
+                        </template>
+                    </div>
+
+                    <div class="slds-card__body slds-card__body_inner">
+                        <!-- Sentiments -->
+                        <div class="slds-grid slds-gutters_x-small slds-m-bottom_medium">
+                            <div class="slds-col slds-size_1-of-2">
+                                <div class="sentiment-card slds-box slds-box_x-small">
+                                    <div class="slds-text-title_caps slds-text-color_weak">Customer Sentiment</div>
+                                    <div class="slds-m-top_xx-small">
+                                        <span class={customerSentimentClass}>{customerSentimentDisplay}</span>
+                                    </div>
+                                    <template lwc:if={customerSentimentReason}>
+                                        <p class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small">
+                                            {customerSentimentReason}
+                                        </p>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="slds-col slds-size_1-of-2">
+                                <div class="sentiment-card slds-box slds-box_x-small">
+                                    <div class="slds-text-title_caps slds-text-color_weak">Agent Sentiment</div>
+                                    <div class="slds-m-top_xx-small">
+                                        <span class={agentSentimentClass}>{agentSentimentDisplay}</span>
+                                    </div>
+                                    <template lwc:if={agentSentimentReason}>
+                                        <p class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small">
+                                            {agentSentimentReason}
+                                        </p>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5 Parameter Rating -->
+                        <h3 class="slds-text-title_caps slds-m-bottom_small">5-Parameter Call Rating</h3>
+                        <template for:each={assessmentParameters} for:item="param">
+                            <div key={param.name} class="param-row slds-m-bottom_small">
+                                <div class="slds-grid slds-grid_align-spread slds-m-bottom_xx-small">
+                                    <span class="slds-text-body_regular param-name">{param.name}</span>
+                                    <span class="param-score">{param.scoreDisplay}</span>
+                                </div>
+                                <lightning-progress-bar value={param.percent} size="medium"></lightning-progress-bar>
+                                <template lwc:if={param.feedback}>
+                                    <p class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small">
+                                        {param.feedback}
+                                    </p>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </article>
+            </section>
+        </div>
+
+        <!-- Azure Setup Modal -->
+        <template lwc:if={showSetupModal}>
+            <c-azure-setup-modal
+                onclose={handleCloseSetup}
+                onsaved={handleConfigSaved}
+            ></c-azure-setup-modal>
+        </template>
+    </div>
+</template>
